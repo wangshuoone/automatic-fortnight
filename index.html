@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小红书面霜笔记数据看板</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <style>
+    :root {
+      --bg: #081223;
+      --panel: rgba(9, 20, 38, 0.88);
+      --panel-border: rgba(120, 144, 255, 0.22);
+      --text: #e8ecff;
+      --muted: #9aa7d7;
+      --accent: #7c8cff;
+      --accent-2: #38d5c7;
+      --accent-3: #ff8a65;
+      --shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Inter", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(124, 140, 255, 0.24), transparent 30%),
+        radial-gradient(circle at top right, rgba(56, 213, 199, 0.18), transparent 28%),
+        linear-gradient(135deg, #07101d 0%, #09162b 48%, #07111f 100%);
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 32px 24px 48px;
+    }
+
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 42px);
+      line-height: 1.1;
+      letter-spacing: 0.03em;
+    }
+
+    .hero p {
+      margin: 12px 0 0;
+      color: var(--muted);
+      max-width: 720px;
+      line-height: 1.6;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .chip {
+      border: 1px solid rgba(124, 140, 255, 0.28);
+      background: rgba(124, 140, 255, 0.12);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 10px 16px;
+      cursor: pointer;
+      transition: 0.2s ease;
+      font-size: 14px;
+    }
+
+    .chip:hover,
+    .chip.active {
+      background: linear-gradient(135deg, rgba(124, 140, 255, 0.88), rgba(56, 213, 199, 0.72));
+      border-color: transparent;
+      transform: translateY(-1px);
+      box-shadow: 0 12px 30px rgba(56, 213, 199, 0.22);
+    }
+
+    .summary-grid,
+    .dashboard-grid {
+      display: grid;
+      gap: 18px;
+    }
+
+    .summary-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      margin-bottom: 18px;
+    }
+
+    .dashboard-grid {
+      grid-template-columns: 1.25fr 1fr;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+      overflow: hidden;
+    }
+
+    .card {
+      padding: 22px;
+      position: relative;
+      isolation: isolate;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(145deg, rgba(124, 140, 255, 0.08), transparent 55%);
+      z-index: -1;
+    }
+
+    .card .label {
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+
+    .card .value {
+      font-size: clamp(28px, 3vw, 38px);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .card .delta {
+      color: #7fffd4;
+      font-size: 13px;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 22px 22px 0;
+    }
+
+    .panel-header h2 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .panel-header span {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .chart {
+      width: 100%;
+      height: 360px;
+      padding: 8px 8px 18px;
+    }
+
+    .chart.tall {
+      height: 430px;
+    }
+
+    .insight-list {
+      padding: 0 22px 22px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .insight {
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .insight strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 15px;
+    }
+
+    .insight span {
+      color: var(--muted);
+      line-height: 1.5;
+      font-size: 14px;
+    }
+
+    .table-wrap {
+      padding: 12px 22px 22px;
+      overflow: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 640px;
+    }
+
+    th,
+    td {
+      padding: 14px 12px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 14px;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    tbody tr:hover {
+      background: rgba(124, 140, 255, 0.08);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(56, 213, 199, 0.12);
+      color: #9ff7ee;
+      font-size: 12px;
+    }
+
+    .footer-note {
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: 13px;
+      text-align: right;
+    }
+
+    @media (max-width: 1100px) {
+      .summary-grid,
+      .dashboard-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .container {
+        padding: 24px 16px 36px;
+      }
+
+      .summary-grid,
+      .dashboard-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .chart,
+      .chart.tall {
+        height: 320px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section class="hero">
+      <div>
+        <h1>小红书面霜笔记转化数据看板</h1>
+        <p>
+          将原始表格升级为一套可交互的数据驾驶舱：支持内容类型筛选、悬浮查看明细、点击图形高亮关联数据，帮助快速定位高浏览、高互动和高销售的内容选题。
+        </p>
+      </div>
+      <div class="toolbar" id="filters"></div>
+    </section>
+
+    <section class="summary-grid" id="summary"></section>
+
+    <section class="dashboard-grid">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>流量与销售趋势</h2>
+            <span>双轴联动：柱形看浏览量，折线看销售额</span>
+          </div>
+          <span>支持缩放、悬浮提示与点击联动</span>
+        </div>
+        <div id="trendChart" class="chart tall"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>关键洞察</h2>
+            <span>自动识别表现最优的内容方向</span>
+          </div>
+          <span id="scopeLabel">当前范围：全部内容</span>
+        </div>
+        <div class="insight-list" id="insights"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>互动结构对比</h2>
+            <span>点赞 / 评论 / 转发堆叠展示</span>
+          </div>
+          <span>看哪类内容更容易被讨论和传播</span>
+        </div>
+        <div id="engagementChart" class="chart"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>浏览到销售转化</h2>
+            <span>气泡越大，说明综合互动越强</span>
+          </div>
+          <span>识别高曝光 / 高变现内容</span>
+        </div>
+        <div id="conversionChart" class="chart"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>内容类型雷达图</h2>
+            <span>统一标准化后比较综合表现</span>
+          </div>
+          <span>适合做选题方向评估</span>
+        </div>
+        <div id="radarChart" class="chart"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>明细数据表</h2>
+            <span>与图表联动，便于复核原始数值</span>
+          </div>
+          <span id="tableCount"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>日期</th>
+                <th>内容类型</th>
+                <th>浏览量</th>
+                <th>点赞</th>
+                <th>评论</th>
+                <th>转发</th>
+                <th>销售额（元）</th>
+                <th>互动率</th>
+                <th>转化率</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer-note">数据源：你提供的 3.01 - 3.07 小红书面霜笔记数据</div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+  <script>
+    const dataset = [
+      { date: '3.01', type: '成分科普', views: 8200, likes: 520, comments: 68, shares: 45, sales: 2300 },
+      { date: '3.02', type: '使用体验', views: 15600, likes: 1480, comments: 210, shares: 130, sales: 6800 },
+      { date: '3.03', type: '前后对比', views: 32400, likes: 3260, comments: 520, shares: 410, sales: 15200 },
+      { date: '3.04', type: '成分对比', views: 12100, likes: 860, comments: 120, shares: 95, sales: 4100 },
+      { date: '3.05', type: '真实测评', views: 21300, likes: 2050, comments: 340, shares: 260, sales: 9600 },
+      { date: '3.06', type: '情绪种草', views: 18700, likes: 1920, comments: 280, shares: 310, sales: 8900 },
+      { date: '3.07', type: '优惠促销', views: 25800, likes: 1600, comments: 190, shares: 220, sales: 18500 }
+    ].map(item => ({
+      ...item,
+      engagement: item.likes + item.comments + item.shares,
+      engagementRate: (item.likes + item.comments + item.shares) / item.views,
+      conversionRate: item.sales / item.views
+    }));
+
+    const filters = ['全部内容', ...dataset.map(item => item.type)];
+    let activeFilter = '全部内容';
+
+    const palette = ['#7C8CFF', '#38D5C7', '#FF8A65', '#FFD166', '#A78BFA', '#5EEAD4', '#F472B6'];
+    const numberFormat = value => value.toLocaleString('zh-CN');
+    const percentFormat = value => `${(value * 100).toFixed(1)}%`;
+
+    const summaryEl = document.getElementById('summary');
+    const filtersEl = document.getElementById('filters');
+    const insightsEl = document.getElementById('insights');
+    const scopeLabelEl = document.getElementById('scopeLabel');
+    const tableBodyEl = document.getElementById('tableBody');
+    const tableCountEl = document.getElementById('tableCount');
+
+    const trendChart = echarts.init(document.getElementById('trendChart'));
+    const engagementChart = echarts.init(document.getElementById('engagementChart'));
+    const conversionChart = echarts.init(document.getElementById('conversionChart'));
+    const radarChart = echarts.init(document.getElementById('radarChart'));
+
+    function getFilteredData() {
+      return activeFilter === '全部内容'
+        ? dataset
+        : dataset.filter(item => item.type === activeFilter);
+    }
+
+    function renderFilters() {
+      filtersEl.innerHTML = filters.map(filter => `
+        <button class="chip ${filter === activeFilter ? 'active' : ''}" data-filter="${filter}">${filter}</button>
+      `).join('');
+
+      filtersEl.querySelectorAll('.chip').forEach(button => {
+        button.addEventListener('click', () => {
+          activeFilter = button.dataset.filter;
+          renderAll();
+        });
+      });
+    }
+
+    function renderSummary(data) {
+      const totalViews = data.reduce((sum, item) => sum + item.views, 0);
+      const totalSales = data.reduce((sum, item) => sum + item.sales, 0);
+      const totalEngagement = data.reduce((sum, item) => sum + item.engagement, 0);
+      const avgConversion = totalSales / totalViews;
+      const best = [...data].sort((a, b) => b.sales - a.sales)[0];
+
+      const cards = [
+        { label: '累计浏览量', value: numberFormat(totalViews), delta: `日均 ${numberFormat(Math.round(totalViews / data.length || 0))}` },
+        { label: '累计互动量', value: numberFormat(totalEngagement), delta: `互动率 ${percentFormat(totalEngagement / totalViews || 0)}` },
+        { label: '累计销售额', value: `¥${numberFormat(totalSales)}`, delta: `转化率 ${percentFormat(avgConversion || 0)}` },
+        { label: '最强内容', value: best ? best.type : '-', delta: best ? `${best.date} · ¥${numberFormat(best.sales)}` : '暂无数据' }
+      ];
+
+      summaryEl.innerHTML = cards.map(card => `
+        <article class="panel card">
+          <div class="label">${card.label}</div>
+          <div class="value">${card.value}</div>
+          <div class="delta">${card.delta}</div>
+        </article>
+      `).join('');
+    }
+
+    function renderInsights(data) {
+      const byViews = [...data].sort((a, b) => b.views - a.views)[0];
+      const bySales = [...data].sort((a, b) => b.sales - a.sales)[0];
+      const byRate = [...data].sort((a, b) => b.conversionRate - a.conversionRate)[0];
+      const byEngagement = [...data].sort((a, b) => b.engagementRate - a.engagementRate)[0];
+
+      const insights = [
+        {
+          title: '高曝光内容',
+          text: byViews ? `${byViews.date} 的「${byViews.type}」浏览量最高，达到 ${numberFormat(byViews.views)}。` : '暂无数据。'
+        },
+        {
+          title: '高变现内容',
+          text: bySales ? `${bySales.date} 的「${bySales.type}」销售额领先，达到 ¥${numberFormat(bySales.sales)}。` : '暂无数据。'
+        },
+        {
+          title: '高转化内容',
+          text: byRate ? `${byRate.date} 的「${byRate.type}」转化率最高，为 ${percentFormat(byRate.conversionRate)}。` : '暂无数据。'
+        },
+        {
+          title: '高互动内容',
+          text: byEngagement ? `${byEngagement.date} 的「${byEngagement.type}」互动率最佳，为 ${percentFormat(byEngagement.engagementRate)}。` : '暂无数据。'
+        }
+      ];
+
+      scopeLabelEl.textContent = `当前范围：${activeFilter}`;
+      insightsEl.innerHTML = insights.map(item => `
+        <div class="insight">
+          <strong>${item.title}</strong>
+          <span>${item.text}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderTrendChart(data) {
+      trendChart.setOption({
+        backgroundColor: 'transparent',
+        color: ['#7C8CFF', '#38D5C7'],
+        tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
+        legend: { top: 6, textStyle: { color: '#d8e1ff' } },
+        grid: { left: 56, right: 56, top: 56, bottom: 50 },
+        xAxis: {
+          type: 'category',
+          data: data.map(item => item.date),
+          axisLine: { lineStyle: { color: '#4d5b8a' } },
+          axisLabel: { color: '#c8d2f0' }
+        },
+        yAxis: [
+          {
+            type: 'value',
+            name: '浏览量',
+            axisLabel: { color: '#c8d2f0' },
+            splitLine: { lineStyle: { color: 'rgba(255,255,255,0.08)' } }
+          },
+          {
+            type: 'value',
+            name: '销售额',
+            axisLabel: { color: '#c8d2f0', formatter: value => `¥${value}` },
+            splitLine: { show: false }
+          }
+        ],
+        dataZoom: [
+          { type: 'inside' },
+          { type: 'slider', bottom: 12, borderColor: 'transparent', backgroundColor: 'rgba(255,255,255,0.05)' }
+        ],
+        series: [
+          {
+            name: '浏览量',
+            type: 'bar',
+            barWidth: 26,
+            itemStyle: {
+              borderRadius: [10, 10, 0, 0],
+              color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                { offset: 0, color: '#8ea1ff' },
+                { offset: 1, color: '#5367ff' }
+              ])
+            },
+            emphasis: { focus: 'series' },
+            data: data.map(item => item.views)
+          },
+          {
+            name: '销售额',
+            type: 'line',
+            yAxisIndex: 1,
+            smooth: true,
+            symbolSize: 12,
+            lineStyle: { width: 3 },
+            itemStyle: { color: '#38D5C7' },
+            areaStyle: {
+              color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                { offset: 0, color: 'rgba(56, 213, 199, 0.35)' },
+                { offset: 1, color: 'rgba(56, 213, 199, 0.02)' }
+              ])
+            },
+            data: data.map(item => item.sales)
+          }
+        ]
+      });
+    }
+
+    function renderEngagementChart(data) {
+      engagementChart.setOption({
+        backgroundColor: 'transparent',
+        color: ['#7C8CFF', '#38D5C7', '#FF8A65'],
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+        legend: { top: 4, textStyle: { color: '#d8e1ff' } },
+        grid: { left: 56, right: 24, top: 52, bottom: 42 },
+        xAxis: {
+          type: 'category',
+          data: data.map(item => item.type),
+          axisLine: { lineStyle: { color: '#4d5b8a' } },
+          axisLabel: { color: '#c8d2f0', interval: 0 }
+        },
+        yAxis: {
+          type: 'value',
+          axisLabel: { color: '#c8d2f0' },
+          splitLine: { lineStyle: { color: 'rgba(255,255,255,0.08)' } }
+        },
+        series: [
+          { name: '点赞', type: 'bar', stack: 'eng', emphasis: { focus: 'series' }, data: data.map(item => item.likes) },
+          { name: '评论', type: 'bar', stack: 'eng', emphasis: { focus: 'series' }, data: data.map(item => item.comments) },
+          { name: '转发', type: 'bar', stack: 'eng', emphasis: { focus: 'series' }, data: data.map(item => item.shares) }
+        ]
+      });
+    }
+
+    function renderConversionChart(data) {
+      conversionChart.setOption({
+        backgroundColor: 'transparent',
+        tooltip: {
+          formatter: params => {
+            const item = data[params.dataIndex];
+            return `
+              <strong>${item.type}</strong><br />
+              日期：${item.date}<br />
+              浏览量：${numberFormat(item.views)}<br />
+              销售额：¥${numberFormat(item.sales)}<br />
+              互动率：${percentFormat(item.engagementRate)}
+            `;
+          }
+        },
+        grid: { left: 56, right: 24, top: 36, bottom: 46 },
+        xAxis: {
+          type: 'value',
+          name: '浏览量',
+          axisLabel: { color: '#c8d2f0' },
+          splitLine: { lineStyle: { color: 'rgba(255,255,255,0.08)' } }
+        },
+        yAxis: {
+          type: 'value',
+          name: '销售额（元）',
+          axisLabel: { color: '#c8d2f0' },
+          splitLine: { lineStyle: { color: 'rgba(255,255,255,0.08)' } }
+        },
+        series: [{
+          type: 'scatter',
+          symbolSize: value => Math.max(value[2] / 120, 18),
+          itemStyle: {
+            color: params => palette[params.dataIndex % palette.length],
+            shadowBlur: 18,
+            shadowColor: 'rgba(124, 140, 255, 0.35)'
+          },
+          emphasis: { scale: 1.2 },
+          label: {
+            show: true,
+            position: 'top',
+            color: '#dfe7ff',
+            formatter: params => data[params.dataIndex].type
+          },
+          data: data.map(item => [item.views, item.sales, item.engagement])
+        }]
+      });
+    }
+
+    function renderRadarChart(data) {
+      const maxViews = Math.max(...data.map(item => item.views), 1);
+      const maxSales = Math.max(...data.map(item => item.sales), 1);
+      const maxEngagement = Math.max(...data.map(item => item.engagement), 1);
+      const maxRate = Math.max(...data.map(item => item.engagementRate), 0.01);
+
+      radarChart.setOption({
+        backgroundColor: 'transparent',
+        tooltip: {},
+        legend: {
+          bottom: 6,
+          textStyle: { color: '#d8e1ff' },
+          type: 'scroll'
+        },
+        radar: {
+          radius: '62%',
+          splitArea: { areaStyle: { color: ['rgba(124,140,255,0.05)', 'rgba(56,213,199,0.04)'] } },
+          axisName: { color: '#d8e1ff' },
+          splitLine: { lineStyle: { color: 'rgba(255,255,255,0.12)' } },
+          axisLine: { lineStyle: { color: 'rgba(255,255,255,0.18)' } },
+          indicator: [
+            { name: '浏览量', max: 100 },
+            { name: '销售额', max: 100 },
+            { name: '互动量', max: 100 },
+            { name: '互动率', max: 100 }
+          ]
+        },
+        series: [{
+          type: 'radar',
+          data: data.map((item, index) => ({
+            name: item.type,
+            value: [
+              item.views / maxViews * 100,
+              item.sales / maxSales * 100,
+              item.engagement / maxEngagement * 100,
+              item.engagementRate / maxRate * 100
+            ],
+            areaStyle: { color: palette[index % palette.length] + '22' },
+            lineStyle: { color: palette[index % palette.length], width: 2 },
+            itemStyle: { color: palette[index % palette.length] }
+          }))
+        }]
+      });
+    }
+
+    function renderTable(data) {
+      tableCountEl.textContent = `共 ${data.length} 条记录`;
+      tableBodyEl.innerHTML = data.map(item => `
+        <tr>
+          <td>${item.date}</td>
+          <td><span class="tag">${item.type}</span></td>
+          <td>${numberFormat(item.views)}</td>
+          <td>${numberFormat(item.likes)}</td>
+          <td>${numberFormat(item.comments)}</td>
+          <td>${numberFormat(item.shares)}</td>
+          <td>¥${numberFormat(item.sales)}</td>
+          <td>${percentFormat(item.engagementRate)}</td>
+          <td>${percentFormat(item.conversionRate)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderAll() {
+      const data = getFilteredData();
+      renderFilters();
+      renderSummary(data);
+      renderInsights(data);
+      renderTrendChart(data);
+      renderEngagementChart(data);
+      renderConversionChart(data);
+      renderRadarChart(data);
+      renderTable(data);
+    }
+
+    [trendChart, engagementChart, conversionChart].forEach(chart => {
+      chart.on('click', params => {
+        const source = getFilteredData()[params.dataIndex];
+        if (source) {
+          activeFilter = source.type;
+          renderAll();
+        }
+      });
+    });
+
+    window.addEventListener('resize', () => {
+      trendChart.resize();
+      engagementChart.resize();
+      conversionChart.resize();
+      radarChart.resize();
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
